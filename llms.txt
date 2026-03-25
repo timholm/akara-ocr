@@ -1,0 +1,24 @@
+# akara-ocr
+
+> Energy-aware Myanmar digit recognition inference server.
+
+## Docs
+
+- [README](README.md): Overview, install, usage, API reference
+- [SPEC](SPEC.md): Original requirements, research papers, reference repos
+
+## Source Files
+
+- [main.go](main.go): CLI entry point; defines root command and registers serve/bench subcommands via Cobra
+- [cmd/server/server.go](cmd/server/server.go): serve subcommand; parses --addr and --budget flags, loads model registry, starts HTTP server
+- [cmd/bench/bench.go](cmd/bench/bench.go): bench subcommand; runs latency/energy benchmarks on all models and prints results table
+- [internal/api/rest.go](internal/api/rest.go): HTTP REST handlers for /v1/recognize, /v1/models, /v1/health, /v1/energy
+- [internal/inference/engine.go](internal/inference/engine.go): CNN model definitions (cnn-small, cnn-base, cnn-large), He-initialized weights, Predict method, energy calculation
+- [internal/inference/tensor.go](internal/inference/tensor.go): Dense float32 tensor type with Conv2D, MaxPool2D, ReLU, Linear, Softmax, Flatten operations
+- [internal/inference/preprocess.go](internal/inference/preprocess.go): Decodes PNG/JPEG/raw 784-byte input, bilinear resize to 28×28, normalizes to [0,1] float32 tensor
+- [internal/router/model_router.go](internal/router/model_router.go): Energy-aware router; selects cheapest model satisfying accuracy/latency/energy SLA, falls back to most accurate
+- [internal/router/energy_tracker.go](internal/router/energy_tracker.go): Thread-safe energy accumulator with total and 60-second rolling window stats
+- [internal/router/sla.go](internal/router/sla.go): SLA struct, preset budgets (fast/balanced/accurate), ParseBudget function
+- [internal/models/registry.go](internal/models/registry.go): Loads all three CNN models, exposes registry and energy-aware router
+- [internal/benchmark/runner.go](internal/benchmark/runner.go): Benchmark runner; generates synthetic 28×28 images, measures latency and energy, computes p95/avg statistics
+- [internal/config/config.go](internal/config/config.go): Reads AKARA_LISTEN, AKARA_BUDGET, AKARA_LOG_LEVEL environment variables with defaults
